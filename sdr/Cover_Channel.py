@@ -6,15 +6,14 @@
 #
 # GNU Radio Python Flow Graph
 # Title: Not titled yet
-# Author: taoba
+# Author: Tao Battarel
 # GNU Radio version: 3.10.12.0
 
 from PyQt5 import Qt
 from gnuradio import qtgui
 from PyQt5 import QtCore
-from gnuradio import analog
-from gnuradio import audio
 from gnuradio import blocks
+import math
 from gnuradio import filter
 from gnuradio.filter import firdes
 from gnuradio import gr
@@ -31,7 +30,7 @@ import threading
 
 
 
-class FM_GNURadio(gr.top_block, Qt.QWidget):
+class Cover_Channel(gr.top_block, Qt.QWidget):
 
     def __init__(self):
         gr.top_block.__init__(self, "Not titled yet", catch_exceptions=True)
@@ -54,7 +53,7 @@ class FM_GNURadio(gr.top_block, Qt.QWidget):
         self.top_grid_layout = Qt.QGridLayout()
         self.top_layout.addLayout(self.top_grid_layout)
 
-        self.settings = Qt.QSettings("gnuradio/flowgraphs", "FM_GNURadio")
+        self.settings = Qt.QSettings("gnuradio/flowgraphs", "Cover_Channel")
 
         try:
             geometry = self.settings.value("geometry")
@@ -67,24 +66,59 @@ class FM_GNURadio(gr.top_block, Qt.QWidget):
         ##################################################
         # Variables
         ##################################################
-        self.variable_qtgui_range_carrierFreq = variable_qtgui_range_carrierFreq = 100
-        self.samp_rate = samp_rate = 2.048e6
-        self.carrierFreq = carrierFreq = 100e6
+        self.samp_rate = samp_rate = 2.8224e6
+        self.gain = gain = 60
+        self.carrierFreq = carrierFreq = 447e6
 
         ##################################################
         # Blocks
         ##################################################
 
-        self._variable_qtgui_range_carrierFreq_range = qtgui.Range(87, 110, 0.5, 100, 200)
-        self._variable_qtgui_range_carrierFreq_win = qtgui.RangeWidget(self._variable_qtgui_range_carrierFreq_range, self.set_variable_qtgui_range_carrierFreq, "'variable_qtgui_range_carrierFreq'", "counter_slider", float, QtCore.Qt.Horizontal)
-        self.top_layout.addWidget(self._variable_qtgui_range_carrierFreq_win)
+        self._gain_range = qtgui.Range(-3, 71, 1, 60, 200)
+        self._gain_win = qtgui.RangeWidget(self._gain_range, self.set_gain, "gain", "counter_slider", float, QtCore.Qt.Horizontal)
+        self.top_layout.addWidget(self._gain_win)
         self.rational_resampler_xxx_0 = filter.rational_resampler_ccc(
-                interpolation=3,
-                decimation=32,
+                interpolation=1,
+                decimation=64,
                 taps=[],
                 fractional_bw=0)
+        self.qtgui_waterfall_sink_x_0 = qtgui.waterfall_sink_c(
+            2048, #size
+            window.WIN_BLACKMAN_hARRIS, #wintype
+            0, #fc
+            samp_rate, #bw
+            "", #name
+            1, #number of inputs
+            None # parent
+        )
+        self.qtgui_waterfall_sink_x_0.set_update_time(0.10)
+        self.qtgui_waterfall_sink_x_0.enable_grid(False)
+        self.qtgui_waterfall_sink_x_0.enable_axis_labels(True)
+
+
+
+        labels = ['', '', '', '', '',
+                  '', '', '', '', '']
+        colors = [0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0]
+        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
+                  1.0, 1.0, 1.0, 1.0, 1.0]
+
+        for i in range(1):
+            if len(labels[i]) == 0:
+                self.qtgui_waterfall_sink_x_0.set_line_label(i, "Data {0}".format(i))
+            else:
+                self.qtgui_waterfall_sink_x_0.set_line_label(i, labels[i])
+            self.qtgui_waterfall_sink_x_0.set_color_map(i, colors[i])
+            self.qtgui_waterfall_sink_x_0.set_line_alpha(i, alphas[i])
+
+        self.qtgui_waterfall_sink_x_0.set_intensity_range(-140, 10)
+
+        self._qtgui_waterfall_sink_x_0_win = sip.wrapinstance(self.qtgui_waterfall_sink_x_0.qwidget(), Qt.QWidget)
+
+        self.top_layout.addWidget(self._qtgui_waterfall_sink_x_0_win)
         self.qtgui_freq_sink_x_0 = qtgui.freq_sink_c(
-            128, #size
+            16384, #size
             window.WIN_BLACKMAN, #wintype
             0, #fc
             samp_rate, #bw
@@ -127,65 +161,67 @@ class FM_GNURadio(gr.top_block, Qt.QWidget):
         self.top_layout.addWidget(self._qtgui_freq_sink_x_0_win)
         self.iio_pluto_source_0 = iio.fmcomms2_source_fc32('ip:192.168.2.1' if 'ip:192.168.2.1' else iio.get_pluto_uri(), [True, True], 32768)
         self.iio_pluto_source_0.set_len_tag_key('packet_len')
-        self.iio_pluto_source_0.set_frequency((int(variable_qtgui_range_carrierFreq*1e6)))
+        self.iio_pluto_source_0.set_frequency(int(carrierFreq))
         self.iio_pluto_source_0.set_samplerate(int(samp_rate))
         self.iio_pluto_source_0.set_gain_mode(0, 'manual')
-        self.iio_pluto_source_0.set_gain(0, 64)
+        self.iio_pluto_source_0.set_gain(0, int(gain))
         self.iio_pluto_source_0.set_quadrature(True)
         self.iio_pluto_source_0.set_rfdc(True)
         self.iio_pluto_source_0.set_bbdc(True)
         self.iio_pluto_source_0.set_filter_params('Auto', '', 0, 0)
-        self.blocks_multiply_const_vxx_0 = blocks.multiply_const_ff(1)
-        self.audio_sink_0 = audio.sink(48000, "Speakers (Realtek(R) Audio)", True)
-        self.analog_wfm_rcv_0 = analog.wfm_rcv(
-        	quad_rate=192e3,
-        	audio_decimation=4,
-        )
+        self.blocks_head_0 = blocks.head(gr.sizeof_gr_complex*1, (int(44.1e3*10)))
+        self.blocks_freqshift_cc_0 = blocks.rotator_cc(2.0*math.pi*1e6/samp_rate)
+        self.blocks_file_sink_0 = blocks.file_sink(gr.sizeof_gr_complex*1, './data/cover_channel_record.dat', False)
+        self.blocks_file_sink_0.set_unbuffered(False)
 
 
         ##################################################
         # Connections
         ##################################################
-        self.connect((self.analog_wfm_rcv_0, 0), (self.blocks_multiply_const_vxx_0, 0))
-        self.connect((self.blocks_multiply_const_vxx_0, 0), (self.audio_sink_0, 0))
-        self.connect((self.iio_pluto_source_0, 0), (self.qtgui_freq_sink_x_0, 0))
-        self.connect((self.iio_pluto_source_0, 0), (self.rational_resampler_xxx_0, 0))
-        self.connect((self.rational_resampler_xxx_0, 0), (self.analog_wfm_rcv_0, 0))
+        self.connect((self.blocks_freqshift_cc_0, 0), (self.qtgui_freq_sink_x_0, 0))
+        self.connect((self.blocks_freqshift_cc_0, 0), (self.qtgui_waterfall_sink_x_0, 0))
+        self.connect((self.blocks_freqshift_cc_0, 0), (self.rational_resampler_xxx_0, 0))
+        self.connect((self.blocks_head_0, 0), (self.blocks_file_sink_0, 0))
+        self.connect((self.iio_pluto_source_0, 0), (self.blocks_freqshift_cc_0, 0))
+        self.connect((self.rational_resampler_xxx_0, 0), (self.blocks_head_0, 0))
 
 
     def closeEvent(self, event):
-        self.settings = Qt.QSettings("gnuradio/flowgraphs", "FM_GNURadio")
+        self.settings = Qt.QSettings("gnuradio/flowgraphs", "Cover_Channel")
         self.settings.setValue("geometry", self.saveGeometry())
         self.stop()
         self.wait()
 
         event.accept()
 
-    def get_variable_qtgui_range_carrierFreq(self):
-        return self.variable_qtgui_range_carrierFreq
-
-    def set_variable_qtgui_range_carrierFreq(self, variable_qtgui_range_carrierFreq):
-        self.variable_qtgui_range_carrierFreq = variable_qtgui_range_carrierFreq
-        self.iio_pluto_source_0.set_frequency((int(self.variable_qtgui_range_carrierFreq*1e6)))
-
     def get_samp_rate(self):
         return self.samp_rate
 
     def set_samp_rate(self, samp_rate):
         self.samp_rate = samp_rate
+        self.blocks_freqshift_cc_0.set_phase_inc(2.0*math.pi*1e6/self.samp_rate)
         self.iio_pluto_source_0.set_samplerate(int(self.samp_rate))
         self.qtgui_freq_sink_x_0.set_frequency_range(0, self.samp_rate)
+        self.qtgui_waterfall_sink_x_0.set_frequency_range(0, self.samp_rate)
+
+    def get_gain(self):
+        return self.gain
+
+    def set_gain(self, gain):
+        self.gain = gain
+        self.iio_pluto_source_0.set_gain(0, int(self.gain))
 
     def get_carrierFreq(self):
         return self.carrierFreq
 
     def set_carrierFreq(self, carrierFreq):
         self.carrierFreq = carrierFreq
+        self.iio_pluto_source_0.set_frequency(int(self.carrierFreq))
 
 
 
 
-def main(top_block_cls=FM_GNURadio, options=None):
+def main(top_block_cls=Cover_Channel, options=None):
 
     qapp = Qt.QApplication(sys.argv)
 

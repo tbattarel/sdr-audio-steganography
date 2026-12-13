@@ -1,60 +1,32 @@
-# Environment variables
-.env
-
-# Python
+# Python & Jupyter
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-
-# Virtual Environment
+.ipynb_checkpoints/
 .venv/
 venv/
-ENV/
-env/
 
-# Jupyter Notebook
-.ipynb_checkpoints/
-*.ipynb_checkpoints
+# Heavy signal captures & audio samples
+*.wav
+*.dat
+*.raw
+*.iq
+FM_Record
+data/
 
-# IDE
-.idea/
-.vscode/
-
-# Distribution / packaging
+# Archives, builds & LaTeX sources
+*.zip
 build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
+*.tex
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-.hypothesis/
-.pytest_cache/
-
-# macOS
+# Sync & OS
+*_conflict_*
+*_Conflict*
 .DS_Store
-
-# Windows
 Thumbs.db
-ehthumbs.db
-Desktop.ini
